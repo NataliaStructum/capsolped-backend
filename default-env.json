@@ -1,0 +1,9 @@
+{
+    "destinations": [
+    {
+      "name": "test",
+      "url": "https://9a837738trial-dev-test-srv.cfapps.us10-001.hana.ondemand.com",
+      "authentication": "NoAuthentication"
+    }
+  ]
+}
