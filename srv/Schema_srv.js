@@ -57,6 +57,7 @@ module.exports = async (srv) => {
 
     srv.on('BPA', async (req) => {
 
+
         const userProvided = JSON.parse(process.env.VCAP_SERVICES || "{}")["user-provided"];
         let credentials;
 
@@ -71,65 +72,83 @@ module.exports = async (srv) => {
         const apiUrl = credentials?.BPA_API_URL;
         const irpaApiKey = credentials?.BPA_API_KEY;*/
 
-        const clientId = "sb-015012fe-577a-42fe-9fbf-ee968bb6a911!b360931|xsuaa!b120249";
-        const clientSecret = "b02e2e8b-5979-4313-9694-a1170bacb189$1HLkUBoMYSWdF_7cP71J8cNiBnOkwKp0DppxO3ngNjI=";
-        const tokenUrl = "https://prd-157i7nmj.authentication.eu10.hana.ondemand.com/oauth/token";
-        const apiUrl = "https://spa-api-gateway-bpi-eu-prod.cfapps.eu10.hana.ondemand.com/public/irpa/runtime/v1/apiTriggers/40f69a37-0082-48e1-a928-32ca100e93cb/runs";
-        const irpaApiKey = "eot0n5IyXeKUT-wWWO1eBsLyziMrDz5X";
+        const clientId = "sb-280b9b0f-b62b-4da2-bc00-0d93e5ec76f1!b613422|xsuaa!b49390";
+        const clientSecret = "ea67d956-1d7d-4518-a13c-b096d82c7e11$VfkM7-kwdBfLrMqzyDfC6u2yyod4vnmB5x-B_beC1I8=";
+        const tokenUrl = "https://cf-unisalle-60u3c5oz.authentication.us10.hana.ondemand.com/oauth/token";
+        const apiUrl = "https://spa-api-gateway-bpi-us-prod.cfapps.us10.hana.ondemand.com/public/irpa/runtime/v1/apiTriggers/1bab4823-dc89-45fa-aec3-de32eba25382/runs";
+        const irpaApiKey = "_f-D4kq7lSqqw1LV_MHYO4Ob8IRx2M7b";
 
-        var datos = req.data.input;
+        //var datos = req.data.input;
 
-        // Paso 1: Obtener el token
-
-        fetch(tokenUrl, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: new URLSearchParams({
-                grant_type: "client_credentials",
-                client_id: clientId,
-                client_secret: clientSecret
-            })
-        })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error("Error al obtener token");
+        var datos = {
+            input: {
+                purchaseOrderData: {
+                    "clasedoc": "",
+                    "grpcompras": "",
+                    "postipo": "",
+                    "imptipo": "",
+                    "centro": "",
+                    "grpart": "",
+                    "solicitante": "",
+                    "nota": "",
+                    "listado": []
                 }
-                return response.json();
-            })
-            .then(tokenData => {
-                const accessToken = tokenData.access_token;
-                console.log(tokenData)
-                console.log(accessToken)
+            }
+        }
 
-                // Paso 2: Hacer POST a la automatización BPA
-                return fetch(apiUrl, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${accessToken}`,
-                        "irpa-api-key": irpaApiKey
-                    },
-                    body: datos
-                });
-            })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error("Error al llamar al API de BPA");
-                }
-                console.log(response)
-                console.log(response.json())
-                return JSON.stringify(response.json());
-            })
-            .then(data => {
-                console.log("Respuesta de BPA:", data);
-                return "Respuesta de BPA:" + data
-            })
-            .catch(error => {
-                console.error("Error en la integración:", error);
-                throw new Error("Error en la integración BPA2");
+
+        var payloadString = JSON.stringify(datos);
+
+        try {
+
+            // Paso 1: Token
+            const tokenResponse = await fetch(tokenUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                body: new URLSearchParams({
+                    grant_type: "client_credentials",
+                    client_id: clientId,
+                    client_secret: clientSecret
+                })
             });
-    })
+
+            if (!tokenResponse.ok) {
+                throw new Error("Error al obtener token");
+            }
+
+            const tokenData = await tokenResponse.json();
+            const accessToken = tokenData.access_token;
+
+            // Paso 2: Llamar BPA
+            const apiResponse = await fetch(apiUrl, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${accessToken}`,
+                    "irpa-api-key": irpaApiKey
+                },
+                body: payloadString
+            });
+
+            if (!apiResponse.ok) {
+                throw new Error("Error al llamar al API de BPA");
+            }
+
+            // AQUÍ ESTÁ LO QUE NECESITAS
+            const responseBody = await apiResponse.json();
+
+            console.log("Respuesta BPA:", responseBody);
+
+            return responseBody;
+
+        } catch (error) {
+            console.log(`Error en la integración: ${error}`);
+            throw new Error("Error en la integración BPA2");
+        }
+    });
+
+    
 
 }
